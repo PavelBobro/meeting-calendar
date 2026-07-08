@@ -1,0 +1,1189 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Календарь встреч команды</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --bg: #eef4fb;
+      --surface: rgba(255, 255, 255, 0.56);
+      --surface-strong: rgba(255, 255, 255, 0.78);
+      --surface-soft: rgba(255, 255, 255, 0.34);
+      --text: #17202c;
+      --muted: #667386;
+      --line: rgba(255, 255, 255, 0.64);
+      --line-dark: rgba(104, 123, 145, 0.18);
+      --accent: #0b7cff;
+      --accent-dark: #075ec4;
+      --accent-soft: rgba(11, 124, 255, 0.16);
+      --danger: #c73535;
+      --danger-bg: rgba(255, 238, 238, 0.74);
+      --glass-shadow: 0 24px 70px rgba(60, 78, 101, 0.18);
+      --inner-glow: inset 0 1px 0 rgba(255, 255, 255, 0.86), inset 0 -1px 0 rgba(255, 255, 255, 0.26);
+      font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      position: relative;
+      margin: 0;
+      min-height: 100vh;
+      background:
+        linear-gradient(135deg, rgba(255, 255, 255, 0.94) 0%, rgba(238, 246, 255, 0.82) 36%, rgba(246, 240, 255, 0.72) 66%, rgba(237, 250, 247, 0.92) 100%),
+        linear-gradient(90deg, rgba(11, 124, 255, 0.12), rgba(92, 214, 203, 0.1), rgba(255, 122, 145, 0.08));
+      color: var(--text);
+      overflow-x: hidden;
+    }
+
+    body::before {
+      position: fixed;
+      inset: 0;
+      z-index: -1;
+      content: "";
+      background:
+        linear-gradient(115deg, transparent 0 12%, rgba(255, 255, 255, 0.62) 12% 14%, transparent 14% 48%, rgba(255, 255, 255, 0.44) 48% 50%, transparent 50% 100%),
+        linear-gradient(180deg, rgba(255, 255, 255, 0.58), transparent 42%, rgba(255, 255, 255, 0.42));
+      filter: blur(0.2px);
+      pointer-events: none;
+    }
+
+    button,
+    input {
+      font: inherit;
+    }
+
+    .page {
+      width: min(1180px, calc(100% - 40px));
+      margin: 0 auto;
+      padding: 42px 0;
+    }
+
+    .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: 24px;
+      margin-bottom: 26px;
+    }
+
+    h1,
+    h2,
+    h3,
+    p {
+      margin: 0;
+    }
+
+    h1 {
+      font-size: clamp(28px, 4vw, 42px);
+      line-height: 1.08;
+      font-weight: 780;
+      letter-spacing: 0;
+      text-shadow: 0 1px 0 rgba(255, 255, 255, 0.72);
+    }
+
+    .subtitle {
+      margin-top: 10px;
+      color: var(--muted);
+      font-size: 16px;
+    }
+
+    .summary {
+      min-width: 190px;
+      padding: 14px 16px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: var(--surface);
+      box-shadow: var(--glass-shadow), var(--inner-glow);
+      text-align: right;
+      backdrop-filter: blur(24px) saturate(160%);
+      -webkit-backdrop-filter: blur(24px) saturate(160%);
+    }
+
+    .summary strong {
+      display: block;
+      font-size: 28px;
+      line-height: 1;
+    }
+
+    .summary span {
+      display: block;
+      margin-top: 6px;
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    .layout {
+      display: grid;
+      grid-template-columns: minmax(300px, 380px) minmax(0, 1fr);
+      gap: 22px;
+      align-items: start;
+    }
+
+    .panel {
+      position: relative;
+      overflow: hidden;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background:
+        linear-gradient(145deg, rgba(255, 255, 255, 0.76), rgba(255, 255, 255, 0.42)),
+        var(--surface);
+      box-shadow: var(--glass-shadow), var(--inner-glow);
+      backdrop-filter: blur(28px) saturate(170%);
+      -webkit-backdrop-filter: blur(28px) saturate(170%);
+    }
+
+    .panel::before {
+      position: absolute;
+      inset: 0;
+      content: "";
+      background:
+        linear-gradient(120deg, rgba(255, 255, 255, 0.7), transparent 34%),
+        linear-gradient(300deg, transparent 58%, rgba(255, 255, 255, 0.28));
+      pointer-events: none;
+    }
+
+    .form-panel {
+      position: sticky;
+      top: 24px;
+      padding: 22px;
+    }
+
+    .list-panel {
+      min-height: 540px;
+      padding: 22px;
+    }
+
+    .section-title {
+      margin-bottom: 18px;
+      font-size: 20px;
+      line-height: 1.2;
+      font-weight: 700;
+    }
+
+    .field {
+      display: grid;
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+
+    label {
+      color: #2a3441;
+      font-size: 14px;
+      font-weight: 650;
+    }
+
+    input {
+      width: 100%;
+      min-height: 42px;
+      padding: 10px 12px;
+      border: 1px solid rgba(255, 255, 255, 0.72);
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.58);
+      color: var(--text);
+      outline: none;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.78), 0 10px 24px rgba(70, 87, 109, 0.07);
+      backdrop-filter: blur(16px) saturate(150%);
+      -webkit-backdrop-filter: blur(16px) saturate(150%);
+      transition: border-color 0.16s ease, box-shadow 0.16s ease, background 0.16s ease;
+    }
+
+    input:focus {
+      border-color: rgba(11, 124, 255, 0.44);
+      background: rgba(255, 255, 255, 0.78);
+      box-shadow: 0 0 0 4px rgba(11, 124, 255, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+    }
+
+    .time-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    .participants-row {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 42px;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .participants-row + .participants-row {
+      margin-top: 8px;
+    }
+
+    .field-hint {
+      margin-top: -2px;
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.35;
+    }
+
+    .icon-button {
+      display: inline-grid;
+      width: 42px;
+      height: 42px;
+      place-items: center;
+      border: 1px solid rgba(255, 255, 255, 0.7);
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.48);
+      color: var(--text);
+      cursor: pointer;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.78), 0 8px 18px rgba(70, 87, 109, 0.08);
+      backdrop-filter: blur(16px) saturate(150%);
+      -webkit-backdrop-filter: blur(16px) saturate(150%);
+      transition: background 0.16s ease, border-color 0.16s ease, color 0.16s ease, transform 0.16s ease;
+    }
+
+    .icon-button:hover {
+      border-color: rgba(255, 255, 255, 0.9);
+      background: rgba(255, 255, 255, 0.72);
+      transform: translateY(-1px);
+    }
+
+    .remove-participant {
+      color: var(--danger);
+    }
+
+    .participants-actions {
+      display: flex;
+      justify-content: flex-start;
+      margin-top: 4px;
+    }
+
+    .text-button {
+      border: 1px solid transparent;
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.24);
+      color: var(--accent);
+      cursor: pointer;
+      font-weight: 650;
+      padding: 7px 10px;
+      transition: background 0.16s ease, border-color 0.16s ease;
+    }
+
+    .text-button:hover {
+      border-color: rgba(255, 255, 255, 0.72);
+      background: rgba(255, 255, 255, 0.56);
+      color: var(--accent-dark);
+    }
+
+    .primary-button {
+      width: 100%;
+      min-height: 46px;
+      margin-top: 4px;
+      border: 1px solid rgba(255, 255, 255, 0.56);
+      border-radius: 8px;
+      background:
+        linear-gradient(180deg, rgba(255, 255, 255, 0.28), transparent 48%),
+        linear-gradient(135deg, #1392ff, #0068e8);
+      color: #fff;
+      cursor: pointer;
+      font-weight: 700;
+      box-shadow: 0 16px 30px rgba(11, 124, 255, 0.24), inset 0 1px 0 rgba(255, 255, 255, 0.46);
+      transition: box-shadow 0.16s ease, transform 0.16s ease, filter 0.16s ease;
+    }
+
+    .primary-button:hover {
+      filter: brightness(1.04);
+      box-shadow: 0 18px 34px rgba(11, 124, 255, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.52);
+    }
+
+    .primary-button:active {
+      transform: translateY(1px);
+    }
+
+    .error {
+      display: none;
+      margin: 0 0 16px;
+      padding: 12px 14px;
+      border: 1px solid rgba(201, 56, 56, 0.35);
+      border-radius: 8px;
+      background: var(--danger-bg);
+      color: var(--danger);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.72), 0 14px 30px rgba(201, 56, 56, 0.08);
+      backdrop-filter: blur(18px) saturate(140%);
+      -webkit-backdrop-filter: blur(18px) saturate(140%);
+      font-size: 14px;
+      line-height: 1.45;
+      font-weight: 650;
+    }
+
+    .error.is-visible {
+      display: block;
+    }
+
+    .warning {
+      display: none;
+      margin: 2px 0 16px;
+      padding: 12px 14px;
+      border: 1px solid rgba(201, 56, 56, 0.35);
+      border-radius: 8px;
+      background: var(--danger-bg);
+      color: var(--danger);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.72), 0 14px 30px rgba(201, 56, 56, 0.08);
+      backdrop-filter: blur(18px) saturate(140%);
+      -webkit-backdrop-filter: blur(18px) saturate(140%);
+      font-size: 14px;
+      line-height: 1.45;
+      font-weight: 650;
+    }
+
+    .warning.is-visible {
+      display: block;
+    }
+
+    .list-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+      margin-bottom: 18px;
+    }
+
+    .filters {
+      display: inline-grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 4px;
+      padding: 4px;
+      border: 1px solid rgba(255, 255, 255, 0.68);
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.34);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.72);
+      backdrop-filter: blur(18px) saturate(150%);
+      -webkit-backdrop-filter: blur(18px) saturate(150%);
+    }
+
+    .filter-button {
+      min-height: 34px;
+      padding: 0 12px;
+      border: 0;
+      border-radius: 6px;
+      background: transparent;
+      color: var(--muted);
+      cursor: pointer;
+      font-size: 14px;
+      font-weight: 650;
+      white-space: nowrap;
+    }
+
+    .filter-button.is-active {
+      background: rgba(255, 255, 255, 0.78);
+      color: var(--text);
+      box-shadow: 0 8px 18px rgba(70, 87, 109, 0.1), inset 0 1px 0 rgba(255, 255, 255, 0.84);
+    }
+
+    .empty-state {
+      display: grid;
+      min-height: 360px;
+      place-items: center;
+      border: 1px dashed rgba(104, 123, 145, 0.28);
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.24);
+      color: var(--muted);
+      text-align: center;
+      padding: 32px;
+    }
+
+    .date-group + .date-group {
+      margin-top: 22px;
+      padding-top: 18px;
+      border-top: 1px solid rgba(255, 255, 255, 0.52);
+    }
+
+    .date-heading {
+      display: flex;
+      justify-content: space-between;
+      gap: 16px;
+      align-items: baseline;
+      margin-bottom: 10px;
+    }
+
+    .date-heading h3 {
+      font-size: 17px;
+      font-weight: 750;
+    }
+
+    .date-heading span {
+      color: var(--muted);
+      font-size: 13px;
+      white-space: nowrap;
+    }
+
+    .busy-line {
+      margin-bottom: 12px;
+      color: var(--muted);
+      font-size: 14px;
+      line-height: 1.45;
+    }
+
+    .busy-line strong {
+      color: #39424e;
+      font-weight: 700;
+    }
+
+    .meeting-list {
+      display: grid;
+      gap: 10px;
+    }
+
+    .meeting {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: 14px;
+      padding: 14px;
+      border: 1px solid rgba(255, 255, 255, 0.64);
+      border-radius: 8px;
+      background:
+        linear-gradient(145deg, rgba(255, 255, 255, 0.72), rgba(255, 255, 255, 0.36)),
+        rgba(255, 255, 255, 0.48);
+      box-shadow: 0 14px 34px rgba(70, 87, 109, 0.09), inset 0 1px 0 rgba(255, 255, 255, 0.78);
+      backdrop-filter: blur(20px) saturate(160%);
+      -webkit-backdrop-filter: blur(20px) saturate(160%);
+    }
+
+    .meeting-title-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px 12px;
+      align-items: baseline;
+      margin-bottom: 8px;
+    }
+
+    .meeting-title {
+      font-size: 16px;
+      font-weight: 750;
+      overflow-wrap: anywhere;
+    }
+
+    .meeting-people {
+      margin-bottom: 6px;
+      font-size: 16px;
+      font-weight: 750;
+      line-height: 1.35;
+      overflow-wrap: anywhere;
+    }
+
+    .meeting-topic {
+      margin-bottom: 10px;
+      color: var(--muted);
+      font-size: 14px;
+      line-height: 1.35;
+      overflow-wrap: anywhere;
+    }
+
+    .meeting-time {
+      color: var(--accent-dark);
+      font-size: 14px;
+      font-weight: 750;
+      white-space: nowrap;
+    }
+
+    .participants {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      padding: 0;
+      margin: 0;
+      list-style: none;
+    }
+
+    .participant {
+      padding: 5px 8px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.58);
+      background: rgba(255, 255, 255, 0.42);
+      color: #35404d;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.7);
+      font-size: 13px;
+      line-height: 1.2;
+    }
+
+    .delete-button {
+      align-self: start;
+      min-width: 38px;
+      height: 38px;
+      border: 1px solid rgba(201, 56, 56, 0.18);
+      border-radius: 8px;
+      background: rgba(255, 247, 247, 0.62);
+      color: var(--danger);
+      cursor: pointer;
+      font-size: 20px;
+      line-height: 1;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.72), 0 10px 22px rgba(201, 56, 56, 0.08);
+      backdrop-filter: blur(14px) saturate(150%);
+      -webkit-backdrop-filter: blur(14px) saturate(150%);
+    }
+
+    .delete-button:hover {
+      background: var(--danger-bg);
+      border-color: rgba(201, 56, 56, 0.42);
+    }
+
+    @media (max-width: 880px) {
+      .page {
+        width: min(100% - 28px, 680px);
+        padding: 26px 0;
+      }
+
+      .header,
+      .list-header {
+        align-items: stretch;
+        flex-direction: column;
+      }
+
+      .summary {
+        text-align: left;
+      }
+
+      .layout {
+        grid-template-columns: 1fr;
+      }
+
+      .form-panel {
+        position: static;
+      }
+    }
+
+    @media (max-width: 520px) {
+      .time-grid,
+      .meeting {
+        grid-template-columns: 1fr;
+      }
+
+      .filters {
+        grid-template-columns: 1fr;
+      }
+
+      .delete-button {
+        width: 100%;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="page">
+    <header class="header">
+      <div>
+        <h1>Календарь встреч команды</h1>
+        <p class="subtitle">Добавляйте встречи сотрудников и смотрите, кто с кем занят сегодня или на неделе.</p>
+      </div>
+      <div class="summary" aria-live="polite">
+        <strong id="meetingCount">0</strong>
+        <span>встреч сохранено</span>
+      </div>
+    </header>
+
+    <div class="layout">
+      <section class="panel form-panel" aria-labelledby="formTitle">
+        <h2 class="section-title" id="formTitle">Новая встреча</h2>
+        <p class="error" id="errorMessage" role="alert"></p>
+        <p class="warning" id="availabilityWarning" role="status"></p>
+
+        <form id="meetingForm">
+          <div class="field">
+            <label for="owner">Сотрудник</label>
+            <input id="owner" name="owner" type="text" list="employeeList" autocomplete="off" placeholder="Например, Иван Иванович" required>
+          </div>
+
+          <div class="field">
+            <label>С кем встречается</label>
+            <div id="participantsFields"></div>
+            <p class="field-hint">Можно добавить одного или нескольких сотрудников.</p>
+            <div class="participants-actions">
+              <button class="text-button" id="addParticipant" type="button">+ Добавить сотрудника</button>
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="title">Тема встречи</label>
+            <input id="title" name="title" type="text" autocomplete="off" placeholder="Например, синхронизация по проекту" required>
+          </div>
+
+          <div class="field">
+            <label for="date">Дата</label>
+            <input id="date" name="date" type="date" required>
+          </div>
+
+          <div class="time-grid">
+            <div class="field">
+              <label for="startTime">Начало</label>
+              <input id="startTime" name="startTime" type="time" required>
+            </div>
+
+            <div class="field">
+              <label for="endTime">Окончание</label>
+              <input id="endTime" name="endTime" type="time" required>
+            </div>
+          </div>
+
+          <button class="primary-button" type="submit">Добавить встречу</button>
+        </form>
+
+        <datalist id="employeeList"></datalist>
+      </section>
+
+      <section class="panel list-panel" aria-labelledby="listTitle">
+        <div class="list-header">
+          <h2 class="section-title" id="listTitle">Кто с кем встречается</h2>
+          <div class="filters" aria-label="Фильтр встреч">
+            <button class="filter-button is-active" type="button" data-filter="today">Сегодня</button>
+            <button class="filter-button" type="button" data-filter="week">Эта неделя</button>
+            <button class="filter-button" type="button" data-filter="all">Все</button>
+          </div>
+        </div>
+
+        <div id="meetingsContainer" aria-live="polite"></div>
+      </section>
+    </div>
+  </main>
+
+  <script>
+    const STORAGE_KEY = "team-meetings";
+    const form = document.querySelector("#meetingForm");
+    const ownerInput = document.querySelector("#owner");
+    const titleInput = document.querySelector("#title");
+    const dateInput = document.querySelector("#date");
+    const startInput = document.querySelector("#startTime");
+    const endInput = document.querySelector("#endTime");
+    const participantsFields = document.querySelector("#participantsFields");
+    const addParticipantButton = document.querySelector("#addParticipant");
+    const errorMessage = document.querySelector("#errorMessage");
+    const availabilityWarning = document.querySelector("#availabilityWarning");
+    const employeeList = document.querySelector("#employeeList");
+    const meetingsContainer = document.querySelector("#meetingsContainer");
+    const meetingCount = document.querySelector("#meetingCount");
+    const filterButtons = document.querySelectorAll(".filter-button");
+    const TEST_EMPLOYEES = [
+      "Иван Иванович",
+      "Петр Петрович",
+      "Анна Сергеевна",
+      "Мария Андреевна",
+      "Алексей Николаевич",
+      "Елена Викторовна",
+      "Дмитрий Александрович",
+      "Ольга Михайловна",
+      "Сергей Владимирович",
+      "Наталья Павловна"
+    ];
+
+    let meetings = loadMeetings();
+    let activeFilter = "today";
+
+    function loadMeetings() {
+      try {
+        return JSON.parse(localStorage.getItem(STORAGE_KEY)) || [];
+      } catch {
+        return [];
+      }
+    }
+
+    function saveMeetings() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(meetings));
+    }
+
+    function formatDateInput(date) {
+      const year = date.getFullYear();
+      const month = String(date.getMonth() + 1).padStart(2, "0");
+      const day = String(date.getDate()).padStart(2, "0");
+      return `${year}-${month}-${day}`;
+    }
+
+    function formatReadableDate(dateString) {
+      const date = new Date(`${dateString}T00:00:00`);
+      return new Intl.DateTimeFormat("ru-RU", {
+        weekday: "long",
+        day: "numeric",
+        month: "long",
+        year: "numeric"
+      }).format(date);
+    }
+
+    function getTodayString() {
+      return formatDateInput(new Date());
+    }
+
+    function getWeekRange() {
+      const today = new Date();
+      const day = today.getDay() || 7;
+      const start = new Date(today);
+      const end = new Date(today);
+      start.setDate(today.getDate() - day + 1);
+      end.setDate(start.getDate() + 6);
+      return {
+        start: formatDateInput(start),
+        end: formatDateInput(end)
+      };
+    }
+
+    function minutesFromTime(time) {
+      const [hours, minutes] = time.split(":").map(Number);
+      return hours * 60 + minutes;
+    }
+
+    function normalizeName(name) {
+      return name.trim().replace(/\s+/g, " ");
+    }
+
+    function namesMatch(first, second) {
+      return first.toLocaleLowerCase("ru-RU") === second.toLocaleLowerCase("ru-RU");
+    }
+
+    function createId() {
+      if (window.crypto && typeof window.crypto.randomUUID === "function") {
+        return window.crypto.randomUUID();
+      }
+
+      return `${Date.now()}-${Math.random().toString(16).slice(2)}`;
+    }
+
+    function timesOverlap(firstStart, firstEnd, secondStart, secondEnd) {
+      return firstStart < secondEnd && secondStart < firstEnd;
+    }
+
+    function createParticipantField(value = "") {
+      const row = document.createElement("div");
+      row.className = "participants-row";
+
+      const input = document.createElement("input");
+      input.type = "text";
+      input.name = "participant";
+      input.setAttribute("list", "employeeList");
+      input.autocomplete = "off";
+      input.placeholder = "Имя сотрудника";
+      input.required = true;
+      input.value = value;
+
+      const removeButton = document.createElement("button");
+      removeButton.className = "icon-button remove-participant";
+      removeButton.type = "button";
+      removeButton.title = "Удалить участника";
+      removeButton.setAttribute("aria-label", "Удалить сотрудника");
+      removeButton.textContent = "×";
+
+      removeButton.addEventListener("click", () => {
+        if (participantsFields.children.length > 1) {
+          row.remove();
+          clearError();
+          updateAvailabilityWarning();
+          return;
+        }
+
+        input.value = "";
+        input.focus();
+        updateAvailabilityWarning();
+      });
+
+      input.addEventListener("input", () => {
+        clearError();
+        updateAvailabilityWarning();
+      });
+
+      row.append(input, removeButton);
+      participantsFields.append(row);
+      return input;
+    }
+
+    function renderEmployees() {
+      employeeList.innerHTML = "";
+
+      TEST_EMPLOYEES.forEach((employee) => {
+        const option = document.createElement("option");
+        option.value = employee;
+        employeeList.append(option);
+      });
+    }
+
+    function getGuests() {
+      const inputs = [...participantsFields.querySelectorAll("input[name='participant']")];
+      const uniqueGuests = [];
+
+      inputs.forEach((input) => {
+        const name = normalizeName(input.value);
+        if (name && !uniqueGuests.some((guest) => namesMatch(guest, name))) {
+          uniqueGuests.push(name);
+        }
+      });
+
+      return uniqueGuests;
+    }
+
+    function getUniqueParticipants(owner, guests) {
+      return [owner, ...guests].reduce((participants, name) => {
+        if (name && !participants.some((participant) => namesMatch(participant, name))) {
+          participants.push(name);
+        }
+
+        return participants;
+      }, []);
+    }
+
+    function getMeetingOwner(meeting) {
+      return meeting.owner || meeting.participants[0] || "Сотрудник";
+    }
+
+    function getMeetingGuests(meeting) {
+      const owner = getMeetingOwner(meeting);
+      const guests = meeting.guests && meeting.guests.length
+        ? meeting.guests
+        : meeting.participants.filter((participant) => !namesMatch(participant, owner));
+
+      return guests.length ? guests : meeting.participants.filter((participant) => !namesMatch(participant, owner));
+    }
+
+    function findConflict(candidate) {
+      const candidateStart = minutesFromTime(candidate.startTime);
+      const candidateEnd = minutesFromTime(candidate.endTime);
+
+      return meetings.find((meeting) => {
+        if (meeting.date !== candidate.date) {
+          return false;
+        }
+
+        const meetingStart = minutesFromTime(meeting.startTime);
+        const meetingEnd = minutesFromTime(meeting.endTime);
+        const hasSharedParticipant = candidate.participants.some((participant) => (
+          meeting.participants.some((meetingParticipant) => namesMatch(meetingParticipant, participant))
+        ));
+
+        return hasSharedParticipant && timesOverlap(candidateStart, candidateEnd, meetingStart, meetingEnd);
+      });
+    }
+
+    function getConflictParticipant(candidate, meeting) {
+      return candidate.participants.find((participant) => (
+        meeting.participants.some((meetingParticipant) => namesMatch(meetingParticipant, participant))
+      ));
+    }
+
+    function showError(message) {
+      errorMessage.textContent = message;
+      errorMessage.classList.add("is-visible");
+    }
+
+    function clearError() {
+      errorMessage.textContent = "";
+      errorMessage.classList.remove("is-visible");
+    }
+
+    function showAvailabilityWarning(message) {
+      availabilityWarning.textContent = message;
+      availabilityWarning.classList.add("is-visible");
+    }
+
+    function clearAvailabilityWarning() {
+      availabilityWarning.textContent = "";
+      availabilityWarning.classList.remove("is-visible");
+    }
+
+    function buildDraftMeeting() {
+      const owner = normalizeName(ownerInput.value);
+      const guests = getGuests();
+
+      if (!owner || !guests.length || !dateInput.value || !startInput.value || !endInput.value) {
+        return null;
+      }
+
+      const startMinutes = minutesFromTime(startInput.value);
+      const endMinutes = minutesFromTime(endInput.value);
+
+      if (startMinutes >= endMinutes) {
+        return null;
+      }
+
+      return {
+        title: titleInput.value.trim() || "новая встреча",
+        owner,
+        guests,
+        participants: getUniqueParticipants(owner, guests),
+        date: dateInput.value,
+        startTime: startInput.value,
+        endTime: endInput.value
+      };
+    }
+
+    function updateAvailabilityWarning() {
+      clearAvailabilityWarning();
+
+      const draft = buildDraftMeeting();
+      if (!draft) {
+        return;
+      }
+
+      const conflict = findConflict(draft);
+      if (!conflict) {
+        return;
+      }
+
+      const participant = getConflictParticipant(draft, conflict);
+      showAvailabilityWarning(`У ${participant} уже есть встреча в это время: ${conflict.title}`);
+    }
+
+    function resetForm() {
+      form.reset();
+      participantsFields.innerHTML = "";
+      createParticipantField();
+      dateInput.value = getTodayString();
+      clearAvailabilityWarning();
+      ownerInput.focus();
+    }
+
+    function getFilteredMeetings() {
+      const sorted = [...meetings].sort((first, second) => {
+        const firstDate = `${first.date}T${first.startTime}`;
+        const secondDate = `${second.date}T${second.startTime}`;
+        return firstDate.localeCompare(secondDate);
+      });
+
+      if (activeFilter === "all") {
+        return sorted;
+      }
+
+      if (activeFilter === "today") {
+        const today = getTodayString();
+        return sorted.filter((meeting) => meeting.date === today);
+      }
+
+      const week = getWeekRange();
+      return sorted.filter((meeting) => meeting.date >= week.start && meeting.date <= week.end);
+    }
+
+    function groupMeetingsByDate(items) {
+      return items.reduce((groups, meeting) => {
+        if (!groups[meeting.date]) {
+          groups[meeting.date] = [];
+        }
+        groups[meeting.date].push(meeting);
+        return groups;
+      }, {});
+    }
+
+    function renderMeetings() {
+      const filteredMeetings = getFilteredMeetings();
+      const groups = groupMeetingsByDate(filteredMeetings);
+      meetingCount.textContent = meetings.length;
+      meetingsContainer.innerHTML = "";
+
+      if (!filteredMeetings.length) {
+        const empty = document.createElement("div");
+        empty.className = "empty-state";
+        empty.textContent = "Нет встреч для выбранного периода.";
+        meetingsContainer.append(empty);
+        return;
+      }
+
+      Object.entries(groups).forEach(([date, dateMeetings]) => {
+        const group = document.createElement("article");
+        group.className = "date-group";
+
+        const heading = document.createElement("div");
+        heading.className = "date-heading";
+
+        const title = document.createElement("h3");
+        title.textContent = formatReadableDate(date);
+
+        const count = document.createElement("span");
+        count.textContent = `${dateMeetings.length} ${getMeetingWord(dateMeetings.length)}`;
+
+        heading.append(title, count);
+
+        const busyLine = document.createElement("p");
+        busyLine.className = "busy-line";
+        busyLine.innerHTML = `<strong>Заняты:</strong> ${getBusyEmployees(dateMeetings).join(", ")}`;
+
+        const list = document.createElement("div");
+        list.className = "meeting-list";
+
+        dateMeetings.forEach((meeting) => {
+          list.append(createMeetingElement(meeting));
+        });
+
+        group.append(heading, busyLine, list);
+        meetingsContainer.append(group);
+      });
+    }
+
+    function getBusyEmployees(dateMeetings) {
+      return dateMeetings
+        .flatMap((meeting) => meeting.participants)
+        .reduce((employees, employee) => {
+          if (!employees.some((item) => namesMatch(item, employee))) {
+            employees.push(employee);
+          }
+
+          return employees;
+        }, [])
+        .sort((first, second) => first.localeCompare(second, "ru-RU"));
+    }
+
+    function getMeetingWord(count) {
+      const lastDigit = count % 10;
+      const lastTwoDigits = count % 100;
+
+      if (lastTwoDigits >= 11 && lastTwoDigits <= 14) {
+        return "встреч";
+      }
+
+      if (lastDigit === 1) {
+        return "встреча";
+      }
+
+      if (lastDigit >= 2 && lastDigit <= 4) {
+        return "встречи";
+      }
+
+      return "встреч";
+    }
+
+    function createMeetingElement(meeting) {
+      const item = document.createElement("div");
+      item.className = "meeting";
+
+      const content = document.createElement("div");
+
+      const titleRow = document.createElement("div");
+      titleRow.className = "meeting-title-row";
+
+      const time = document.createElement("div");
+      time.className = "meeting-time";
+      time.textContent = `${meeting.startTime}–${meeting.endTime}`;
+
+      const people = document.createElement("div");
+      people.className = "meeting-people";
+      people.textContent = `${getMeetingOwner(meeting)} встречается с ${getMeetingGuests(meeting).join(", ")}`;
+
+      const topic = document.createElement("div");
+      topic.className = "meeting-topic";
+      topic.textContent = meeting.title;
+
+      const participants = document.createElement("ul");
+      participants.className = "participants";
+
+      meeting.participants.forEach((participant) => {
+        const participantItem = document.createElement("li");
+        participantItem.className = "participant";
+        participantItem.textContent = participant;
+        participants.append(participantItem);
+      });
+
+      const deleteButton = document.createElement("button");
+      deleteButton.className = "delete-button";
+      deleteButton.type = "button";
+      deleteButton.title = "Удалить встречу";
+      deleteButton.setAttribute("aria-label", `Удалить встречу ${meeting.title}`);
+      deleteButton.textContent = "×";
+      deleteButton.addEventListener("click", () => {
+        meetings = meetings.filter((item) => item.id !== meeting.id);
+        saveMeetings();
+        renderMeetings();
+        updateAvailabilityWarning();
+      });
+
+      titleRow.append(time);
+      content.append(titleRow, people, topic, participants);
+      item.append(content, deleteButton);
+      return item;
+    }
+
+    form.addEventListener("submit", (event) => {
+      event.preventDefault();
+      clearError();
+      clearAvailabilityWarning();
+
+      const owner = normalizeName(ownerInput.value);
+      const guests = getGuests();
+      const participants = getUniqueParticipants(owner, guests);
+      const startMinutes = minutesFromTime(startInput.value);
+      const endMinutes = minutesFromTime(endInput.value);
+      const title = titleInput.value.trim();
+
+      if (!owner) {
+        showError("Введите имя сотрудника.");
+        ownerInput.focus();
+        return;
+      }
+
+      if (!guests.length) {
+        showError("Добавьте сотрудника, с которым проходит встреча.");
+        return;
+      }
+
+      if (guests.some((guest) => namesMatch(guest, owner))) {
+        showError("Сотрудник не может встретиться сам с собой.");
+        return;
+      }
+
+      if (!title) {
+        showError("Введите тему встречи.");
+        titleInput.focus();
+        return;
+      }
+
+      if (participants.length < 2) {
+        showError("Во встрече должно быть минимум два разных сотрудника.");
+        return;
+      }
+
+      if (startMinutes >= endMinutes) {
+        showError("Время окончания должно быть позже времени начала.");
+        return;
+      }
+
+      const candidate = {
+        id: createId(),
+        title,
+        owner,
+        guests,
+        participants,
+        date: dateInput.value,
+        startTime: startInput.value,
+        endTime: endInput.value
+      };
+
+      const conflict = findConflict(candidate);
+      if (conflict) {
+        const participant = getConflictParticipant(candidate, conflict);
+        const message = `У ${participant} уже есть встреча в это время: ${conflict.title}`;
+        showError(message);
+        showAvailabilityWarning(message);
+        return;
+      }
+
+      meetings.push(candidate);
+      saveMeetings();
+      resetForm();
+      renderMeetings();
+    });
+
+    addParticipantButton.addEventListener("click", () => {
+      const input = createParticipantField();
+      input.focus();
+      clearError();
+      updateAvailabilityWarning();
+    });
+
+    [ownerInput, titleInput, dateInput, startInput, endInput].forEach((input) => {
+      input.addEventListener("input", () => {
+        clearError();
+        updateAvailabilityWarning();
+      });
+    });
+
+    filterButtons.forEach((button) => {
+      button.addEventListener("click", () => {
+        activeFilter = button.dataset.filter;
+        filterButtons.forEach((item) => item.classList.toggle("is-active", item === button));
+        renderMeetings();
+      });
+    });
+
+    renderEmployees();
+    createParticipantField();
+    dateInput.value = getTodayString();
+    renderMeetings();
+  </script>
+</body>
+</html>
